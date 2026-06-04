@@ -36,6 +36,18 @@ class VisualGridDataset(Dataset):
         self.scale = gt_size // sample_size
 
         pt_paths = sorted(glob.glob(os.path.join(cfg.data.data_root, "*.da")))
+        preferred = os.path.join(cfg.data.data_root, "pose_current.da")
+        if os.path.exists(preferred):
+            pt_paths = [preferred]
+        else:
+            pt_paths = [
+                path for path in pt_paths
+                if "keypoints" in torch.load(path, weights_only=True)
+            ]
+        if not pt_paths:
+            raise FileNotFoundError(
+                f"No pose files with keypoints found in {cfg.data.data_root}"
+            )
         self.file_paths = pt_paths
         self.iter_pos_id = 0
         self.next_pose()

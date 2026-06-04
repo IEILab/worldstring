@@ -4,16 +4,21 @@ import math
 
 BACKEND = 'flash_attn'
 
-if BACKEND == 'xformers':
-    import xformers.ops as xops
-elif BACKEND == 'flash_attn':
-    import flash_attn
-elif BACKEND == 'sdpa':
+try:
+    if BACKEND == 'xformers':
+        import xformers.ops as xops
+    elif BACKEND == 'flash_attn':
+        import flash_attn
+    elif BACKEND == 'sdpa':
+        from torch.nn.functional import scaled_dot_product_attention as sdpa
+    elif BACKEND == 'naive':
+        pass
+    else:
+        raise ValueError(f"Unknown attention backend: {BACKEND}")
+except ImportError:
+    BACKEND = 'sdpa'
     from torch.nn.functional import scaled_dot_product_attention as sdpa
-elif BACKEND == 'naive':
-    pass
-else:
-    raise ValueError(f"Unknown attention backend: {BACKEND}")
+    print(f"[full_attn] flash_attn/xformers not found, falling back to PyTorch SDPA")
 
 
 __all__ = [
