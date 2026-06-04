@@ -1,6 +1,6 @@
 # WorldString: Actionable World Representation
 
-WorldString learns a neural **Actionable World Representation (AWR)** from sparse keypoints and predicts dense occupancy / point clouds for all kinds of objects and their deformation. This repository provides pretrained checkpoints, and interactive Gradio demos for local visualization.
+WorldString is a neural-based interactive digital twin for skinning, articulable, and soft objects. It takes keypoint-based state as input and produces 3D point clouds as output, and is capable of modeling the state manifold of real-world objects by learning directly from point clouds or RGB-D video streams.
 
 **Links:** [Paper (arXiv)](https://arxiv.org/abs/2605.18743) · [Project Page](https://worldstring-iei.github.io) · [Data Generation](https://github.com/xkq1qkx/WorldString_data_gen) · [Code](https://github.com/MaureenZOU/worldstring) (this repo)
 
