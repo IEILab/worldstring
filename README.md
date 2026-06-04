@@ -19,9 +19,9 @@ WorldString learns a neural **Actionable World Representation (AWR)** from spars
 
 Local checkpoint visualization (`python demo_worldstring.py`): drag joint sliders and compare simulator ground truth (left) vs. neural prediction (right) for XHand, Go2, and H1 in one page.
 
+![Local Gradio demo — auto-looping preview](docs/demo.gif)
 
-
-Auto-looping screen recording of the unified Gradio demo.
+<p align="center"><sub>Auto-looping preview of the unified Gradio demo. <a href="docs/demo.mp4">Full recording (MP4)</a></sub></p>
 
 ---
 
