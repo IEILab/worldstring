@@ -1,13 +1,15 @@
 # WorldString: Actionable World Representation
 
-WorldString learns a neural **Actionable World Representation (AWR)** from sparse keypoints and predicts dense occupancy / point clouds for articulated robots and hands. This repository provides assets, pretrained checkpoints, data-generation utilities, and interactive Gradio demos for local visualization.
+WorldString learns a neural **Actionable World Representation (AWR)** from sparse keypoints and predicts dense occupancy / point clouds for articulated robots and hands. This repository provides robot assets, pretrained checkpoints, and interactive Gradio demos for local visualization.
+
+**Links:** [Project Page](https://worldstring-iei.github.io) · [Data Generation](https://github.com/xkq1qkx/WorldString_data_gen) · [Code](https://github.com/MaureenZOU/worldstring) (this repo)
 
 ## Release Plan
 
-- **Project page**
-- **Data generation code** (both sim and real world)
-- **Checkpoints and visualize demo** (XHand, Unitree Go2, Unitree H1)
-- **Training code and model**
+- [x] [Project page](https://worldstring-iei.github.io)
+- [x] [Data generation code](https://github.com/xkq1qkx/WorldString_data_gen) (both sim and real world)
+- [x] Checkpoints and visualize demo (XHand, Unitree Go2, Unitree H1)
+- [ ] Training code and model
 
 ---
 
@@ -194,5 +196,15 @@ worldstring/
 └── demo_h1_mujoco.py
 ```
 
+Training data generation (sim + real world) lives in the separate repo [WorldString_data_gen](https://github.com/xkq1qkx/WorldString_data_gen).
+
 ---
+
+## Citation
+
+If you use WorldString in your research, please cite our [project page](https://worldstring-iei.github.io).
+
+## License
+
+See `assets/*/LICENSE` for third-party robot model licenses.
 
