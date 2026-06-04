@@ -2,7 +2,7 @@
 
 WorldString learns a neural **Actionable World Representation (AWR)** from sparse keypoints and predicts dense occupancy / point clouds for all kinds of objects and their deformation. This repository provides pretrained checkpoints, and interactive Gradio demos for local visualization.
 
-**Links:** [Project Page](https://worldstring-iei.github.io) · [Data Generation](https://github.com/xkq1qkx/WorldString_data_gen) · [Code](https://github.com/MaureenZOU/worldstring) (this repo)
+**Links:** [Paper (arXiv)](https://arxiv.org/abs/2605.18743) · [Project Page](https://worldstring-iei.github.io) · [Data Generation](https://github.com/xkq1qkx/WorldString_data_gen) · [Code](https://github.com/MaureenZOU/worldstring) (this repo)
 
 ## Release Plan
 
@@ -214,8 +214,16 @@ Training data generation (sim + real world) lives in the separate repo [WorldStr
 
 ## Citation
 
-If you use WorldString in your research, please cite our [project page](https://worldstring-iei.github.io).
+If you use WorldString in your research, please cite:
 
-## License
-
-See `assets/*/LICENSE` for third-party robot model licenses.
+```bibtex
+@misc{xu2026worldstringactionableworldrepresentation,
+      title={WorldString: Actionable World Representation},
+      author={Kunqi Xu and Jitao Li and Jianglong Ye and Tianshu Tang and Isabella Liu and Sifei Liu and Xueyan Zou},
+      year={2026},
+      eprint={2605.18743},
+      archivePrefix={arXiv},
+      primaryClass={cs.AI},
+      url={https://arxiv.org/abs/2605.18743},
+}
+```
