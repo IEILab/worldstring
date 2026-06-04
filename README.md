@@ -12,6 +12,7 @@ WorldString learns a neural **Actionable World Representation (AWR)** from spars
 | ✅      | [Project page](https://worldstring-iei.github.io)                                            |
 | ✅      | [Data generation code](https://github.com/xkq1qkx/WorldString_data_gen) (sim and real world) |
 | ✅      | Checkpoints and visualize demo (XHand, Unitree Go2, Unitree H1)                              |
+| ⬜      | Open-source training data                                                                    |
 | ⬜      | Training code and model                                                                      |
 
 
@@ -19,9 +20,9 @@ WorldString learns a neural **Actionable World Representation (AWR)** from spars
 
 Local checkpoint visualization (`python demo_worldstring.py`): drag joint sliders and compare simulator ground truth (left) vs. neural prediction (right) for XHand, Go2, and H1 in one page.
 
-![Local Gradio demo — auto-looping preview](docs/demo.gif)
+![Local Gradio demo — auto-looping preview](docs/checkpoint_demo.gif)
 
-<p align="center"><sub>Auto-looping preview of the unified Gradio demo. <a href="docs/demo.mp4">Full recording (MP4)</a></sub></p>
+<p align="center"><sub>Auto-looping preview of the unified Gradio demo. <a href="docs/checkpoint_demo.mp4">Full recording (MP4)</a></sub></p>
 
 ---
 
