@@ -1,25 +1,27 @@
 # WorldString: Actionable World Representation
 
-WorldString learns a neural **Actionable World Representation (AWR)** from sparse keypoints and predicts dense occupancy / point clouds for all kinds of objects and deformation. This repository provides pretrained checkpoints, and interactive Gradio demos for local visualization.
+WorldString learns a neural **Actionable World Representation (AWR)** from sparse keypoints and predicts dense occupancy / point clouds for all kinds of objects and their deformation. This repository provides pretrained checkpoints, and interactive Gradio demos for local visualization.
 
 **Links:** [Project Page](https://worldstring-iei.github.io) · [Data Generation](https://github.com/xkq1qkx/WorldString_data_gen) · [Code](https://github.com/MaureenZOU/worldstring) (this repo)
 
 ## Release Plan
 
-| Status | Milestone |
-|:------:|-----------|
-| ✅ | [Project page](https://worldstring-iei.github.io) |
-| ✅ | [Data generation code](https://github.com/xkq1qkx/WorldString_data_gen) (sim and real world) |
-| ✅ | Checkpoints and visualize demo (XHand, Unitree Go2, Unitree H1) |
-| ⬜ | Training code and model |
+
+| Status | Milestone                                                                                    |
+| ------ | -------------------------------------------------------------------------------------------- |
+| ✅      | [Project page](https://worldstring-iei.github.io)                                            |
+| ✅      | [Data generation code](https://github.com/xkq1qkx/WorldString_data_gen) (sim and real world) |
+| ✅      | Checkpoints and visualize demo (XHand, Unitree Go2, Unitree H1)                              |
+| ⬜      | Training code and model                                                                      |
+
 
 ## Local demo preview
 
 Local checkpoint visualization (`python demo_worldstring.py`): drag joint sliders and compare simulator ground truth (left) vs. neural prediction (right) for XHand, Go2, and H1 in one page.
 
-<video autoplay loop muted playsinline width="100%" src="docs/demo_local_visualization.mp4"></video>
 
-<p align="center"><sub>Auto-looping screen recording of the unified Gradio demo.</sub></p>
+
+Auto-looping screen recording of the unified Gradio demo.
 
 ---
 
