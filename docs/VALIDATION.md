@@ -16,7 +16,7 @@ All reference values below use the bundled model files. Paths beginning with `as
 
 ## Motion clips
 
-The [example catalog](../README.md#reconstruct-a-motion-sequence) shows frame 0 of each clip at 48³ resolution. Each object has its own viewing angle and display scale. The input file `assets/sequences.pt` stores 30 ordered keypoint arrays per clip, together with an object ID or a fixed shape vector.
+The [example catalog](reconstruction.png) shows frame 0 of each clip at 48³ resolution. Each object has its own viewing angle and display scale. The input file `assets/sequences.pt` stores 30 ordered keypoint arrays per clip, together with an object ID or a fixed shape vector.
 
 **Articulated objects.** Eight RBO objects and two PartNet objects move through smooth joint sweeps within their joint limits. At each step, forward kinematics maps local keypoint anchors into the canonical object frame.
 

@@ -6,7 +6,7 @@ WorldString represents an object's geometry as a function of its keypoints. Give
 
 This repository includes **three shared reconstruction models**, **22 motion clips** and an **XHand grasp optimization** example with separate hand and object models. All five models and their example inputs ship with the Python package. Inference runs offline.
 
-![Reconstructed meshes for the 10 articulated, 7 skinned and 5 soft objects](docs/reconstruction.png)
+![WorldString project overview showing XHand as a point cloud and an SDF surface, then zooming out to 50 paired object views](docs/worldstring.gif)
 
 ## Quick start
 
