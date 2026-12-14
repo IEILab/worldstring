@@ -45,7 +45,7 @@ python -m pytest -q
 | Field queries | Compare logits, signed distances and spatial gradients with 64 reference queries per case for six cases. Check the direction of the normals and gradients with respect to keypoints. |
 | Motion clips | Check all 30 inputs in each clip for shape, range and distinct poses. Query the same points at frames 0, 15 and 29. |
 | Mesh extraction | Extract a soft object's SDF surface and write a triangle mesh in OBJ format. |
-| Grasp objective | Compare hand keypoints and surface samples with reference positions. Check gradients at all four starting poses and losses at four reference poses. |
+| Grasp objective | Compare hand keypoints and surface samples with reference positions. Check pose gradients, wrist position behind the tail, palm direction, thumb opposition, table clearance and terminal losses. |
 
 The largest absolute SDF difference across the 384 reference queries was approximately 7.1 × 10⁻⁷ in normalized units.
 
@@ -53,7 +53,9 @@ The [full sequence export](../README.md#reconstruct-a-motion-sequence) runs sepa
 
 ## Grasp optimization
 
-`assets/examples.pt` contains standalone XHand and duck inputs. The optimizer reads kinematics, contact samples and four initial poses from `assets/duck_scene.pt`. Each finger has four contact samples. The renderer uses a separate set of surface points in `assets/surfaces.pt`.
+`assets/examples.pt` contains standalone XHand and duck inputs. The optimizer reads kinematics, contact samples and four initial poses from `assets/duck_scene.pt`. Each finger has four pad samples. The solver also evaluates the three closest surface samples on each distal link. The renderer uses the denser point set in `assets/surfaces.pt`.
+
+The duck's local +X axis points from the tail toward the bill, and +Z points up. The wrist starts behind the tail with the palm facing +X. The solver bounds wrist translation in this frame and encourages the thumb and the four fingers to close on opposite sides of the duck. The top view shows this wrap. The side view shows how the hand approaches the body.
 
 ```bash
 python examples/05_grasp_optimization.py
@@ -63,9 +65,9 @@ Compare `initial_losses` and `final_losses` in `outputs/grasp/summary.json` with
 
 | Starting pose | Initial loss | Loss after 360 steps |
 | --- | ---: | ---: |
-| 1 | 155.4730 | 4.430275 |
-| 2 | 240.2043 | 5.753799 |
-| **3** | **30.0668** | **3.185683** |
-| 4 | 432.1753 | 3.661985 |
+| 1 | 1609.6838 | 4.929361 |
+| **2** | **1230.4243** | **3.876609** |
+| 3 | 2035.0658 | 7.999271 |
+| 4 | 1669.1442 | 4.467354 |
 
-The third pose has the lowest final loss, so `selected_index` is `2`. The loss measures geometric agreement under the two learned fields. It does not establish force closure or physical grasp stability.
+Starting pose 2 has the lowest final loss, so `selected_index` is `1`. The loss measures geometric agreement under the two learned fields. It does not establish force closure or physical grasp stability.

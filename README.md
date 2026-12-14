@@ -95,7 +95,9 @@ python examples/04_differentiable_query.py
 python examples/05_grasp_optimization.py
 ```
 
-![Initial and optimized XHand poses with the loss curves for four starting poses](docs/grasp.png)
+![Side and top views of the XHand grasp from behind the duck, with loss curves for four starts](docs/grasp.png)
+
+XHand starts behind the tail with its palm facing the duck’s bill. The palm moves toward the tail as the thumb and four fingers close around opposite sides of the body.
 
 The solver optimizes four hand poses for 360 Adam steps while keeping both neural fields frozen. It evaluates hand samples in the duck field and duck samples in the hand field. Gradients flow through forward kinematics to the hand joints and wrist pose. The objective combines contact, penetration, table clearance, finger placement and a pose prior. The solver selects the pose with the lowest final loss.
 
@@ -103,7 +105,7 @@ The solver optimizes four hand poses for 360 Adam steps while keeping both neura
 | --- | --- |
 | `trajectory.npz` | `poses[361, 4, 18]` and `losses[361, 4]` including the initial state, plus the zero-based index `selected` |
 | `summary.json` | Joint order, selected pose, initial and final losses, and contact diagnostics |
-| `grasp.png` | Initial and final poses of the selected hand and all four loss curves |
+| `grasp.png` | Side and top views of the selected grasp and all four loss curves |
 
 Each pose contains 12 joint angles in radians, wrist translation in meters and a rotation vector in radians. The wrist rotation is `exp(v) @ home`. Trajectory entries are optimization steps. The example evaluates geometry only. It does not simulate lifting or produce robot control commands.
 

@@ -10,7 +10,7 @@ CANDIDATES = 4
 
 
 class DuckGrasp:
-    """Grasp a stationary duck with XHand. Positions use meters and angles use radians."""
+    """Approach the duck from behind. Positions use meters and angles use radians."""
 
     def __init__(self, device="cpu"):
         s = self.scene = torch.load(
@@ -22,10 +22,10 @@ class DuckGrasp:
         self.fk = XHand(s)
         self.initial = s["initial"]
         self.qseed = self.initial[0, :12]
-        self.target = torch.cat((s["xy"], s["xy"].new_tensor([s["table"] + 0.053])))
-        _, pads = self.fk.surface(self.qseed[None])
-        centers = (pads[0] @ s["home"].T).reshape(5, 4, 3).mean(1)
-        self.tseed = self.target - 0.5 * (centers[2] + centers[[0, 1, 3, 4]].mean(0))
+        # In the duck frame +X points toward the bill and +Z points up.
+        self.target = s["object_center"]
+        self.rotation = s["object_rotation"]
+        self.tseed = self.initial[0, 12:15]
         self.object_world = (
             s["object_points"] @ s["object_rotation"].T + s["object_center"]
         )
@@ -66,7 +66,7 @@ class DuckGrasp:
         hd = self.hand.decode(hand_query, nodes)[1] / 0.8
         # The last 20 distances are four contact samples on each of five fingers.
         sd, pd = distance[:, :-20], distance[:, -20:].reshape(len(q), 5, 4)
-        margin = s["palm"] * 0.001 - (1 - s["palm"]) * 0.0004
+        margin = s["palm"] * 0.0015 + (1 - s["palm"]) * 0.001
         penetration = torch.topk(
             torch.relu((margin - sd) / 0.004).square(), 32, dim=1
         ).values.mean(1)
@@ -79,20 +79,29 @@ class DuckGrasp:
         each = (
             torch.relu((pd - 0.0003) / 0.02).square().sort(-1).values[:, :, :2].mean(-1)
         )
-        contact = each.mean(1) + each[:, 2]
+        # Encourage each distal link to make contact, including its curved tip.
+        tips = sd[:, s["distal_indices"]]
+        near = tips.abs().topk(3, dim=-1, largest=False).values
+        contact = (near / 0.005).square().mean((1, 2)) + 0.15 * (
+            each.mean(1) + each[:, 2]
+        )
         centers = wp[:, :20].reshape(len(q), 5, 4, 3).mean(2)
         thumb = centers[:, 2]
         fingers = centers[:, [0, 1, 3, 4]].mean(1)
+        # Keep the palm close to the tail as the fingers curl around the body.
+        palm_distances = sd.masked_fill(s["palm"] == 0, torch.inf)
+        palm_gap = palm_distances.topk(5, dim=1, largest=False).values.mean(1)
+        palm_reach = ((palm_gap - 0.003) / 0.008).square()
         center = ((0.5 * (thumb + fingers) - self.target) / 0.03).square().mean(1)
         opposition = torch.relu(
             ((thumb - self.target) * (fingers - self.target)).sum(1) / 0.025**2
         ).square()
-        height = ((centers[:, :, 2] - self.target[2]) / 0.04).square().mean(1)
-        wrap = (
-            torch.relu((centers[:, :, 2] - (self.target[2] + 0.019)) / 0.02)
-            .square()
-            .mean(1)
-        )
+        # The thumb and the four fingers wrap opposite sides of the torso.
+        local = (centers - self.target) @ self.rotation
+        # Pad order is pinky, ring, thumb, index, middle.
+        sides = local.new_tensor([-1.0, -1.0, 1.0, -1.0, -1.0])
+        wrap = torch.relu((0.028 - local[:, :, 1] * sides) / 0.02).square().mean(1)
+        height = (local[:, :, 2].mean(1) / 0.03).square()
         prior = (
             0.02 * (q - self.qseed).square().mean(1)
             + 0.03 * ((t - self.tseed) / 0.04).square().mean(1)
@@ -110,6 +119,7 @@ class DuckGrasp:
             8 * contact
             + 80 * penetration
             + 80 * floor
+            + palm_reach
             + 1.5 * center
             + 2 * opposition
             + 0.5 * height
@@ -121,9 +131,11 @@ class DuckGrasp:
         geometry = 8 * contact + 80 * penetration + hand_contact + 80 * hand_penetration
         return total, {
             "contact": contact,
+            "distal_mean_abs_distance_m": near.mean((1, 2)),
             "penetration": penetration,
             "hand_penetration": hand_penetration,
             "floor": floor,
+            "palm_gap_m": palm_gap,
             "geometry": geometry,
             "object_max_penetration_m": torch.relu(-sd).max(1).values,
             "hand_max_penetration_m": torch.relu(-hd).max(1).values,
@@ -136,10 +148,17 @@ class DuckGrasp:
     @torch.no_grad()
     def clamp(self, pose):
         pose[:, :12].clamp_(self.scene["low"], self.scene["high"])
-        pose[:, 7] = 0
-        pose[:, 12:15].clamp_(self.tseed - 0.035, self.tseed + 0.035)
-        pose[:, 14].clamp_(0.115, 0.19)
+        # Bound wrist motion behind the tail, with the palm facing the bill.
+        wrist = (pose[:, 12:15] - self.target) @ self.rotation
+        wrist[:, 0].clamp_(-0.145, -0.070)
+        wrist[:, 1].clamp_(0.050, 0.115)
+        wrist[:, 2].clamp_(0.0, 0.040)
+        pose[:, 12:15] = wrist @ self.rotation.T + self.target
         pose[:, 15:].clamp_(-0.2, 0.2)
+        # Project the lowest sampled hand point above the table after each update.
+        _, surface, _ = self.geometry(pose)
+        lowest = surface[:, :, 2].amin(dim=1)
+        pose[:, 14] += (self.scene["table"] + 0.002 - lowest).clamp_min(0)
 
     def solve(self, progress=None):
         """Run 360 pose updates and select the lowest final loss across four starts."""

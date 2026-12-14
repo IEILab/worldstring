@@ -48,7 +48,7 @@ def surfaces(scene, poses):
     ]
 
 
-def render_pair(pair, azimuth=80, elevation=6, size=520):
+def render_pair(pair, azimuth=-56, elevation=18, size=520):
     """Depth-test circular samples. Both views use the same projection."""
     a, e = np.radians([azimuth, elevation])
     direction = np.array([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)])
@@ -87,24 +87,39 @@ def render_pair(pair, azimuth=80, elevation=6, size=520):
 
 
 def plot_grasp(scene, poses, losses, idx, path):
-    fig = Figure(figsize=(13.5, 4.7), facecolor="white")
-    images = render_pair(surfaces(scene, poses[[0, -1], idx]))
+    """Compare the chosen start and result from the side and above."""
+    fig = Figure(figsize=(13.6, 7.6), facecolor="white")
+    pair = surfaces(scene, poses[[0, -1], idx])
+    oblique = render_pair(pair)
+    overhead = render_pair(pair, azimuth=-98, elevation=76)
     ink = "#183951"
-    for i, title in enumerate(["Initial grasp", "Optimized grasp"]):
-        ax = fig.add_axes([0.015 + i * 0.31, 0.12, 0.30, 0.76])
-        ax.imshow(images[i])
-        ax.set_axis_off()
-        ax.set_title(title, fontsize=15, fontweight="bold", color=ink)
-        ax.text(
-            0.5,
-            -0.05,
+    for i, title in enumerate(["Initial pose", "Optimized grasp"]):
+        x = 0.18 + i * 0.275
+        fig.text(x, 0.94, title, ha="center", fontsize=16, fontweight="bold", color=ink)
+        fig.text(
+            x,
+            0.895,
             f"Loss  {losses[[0, -1][i], idx]:.3f}",
-            transform=ax.transAxes,
             ha="center",
             color=ink,
             fontsize=12,
         )
-    ax = fig.add_axes([0.68, 0.17, 0.29, 0.70])
+        for row, images in enumerate((oblique, overhead)):
+            ax = fig.add_axes([x - 0.13, 0.46 - row * 0.44, 0.26, 0.424])
+            ax.imshow(images[i])
+            ax.set_axis_off()
+    for y, label in [(0.67, "Side view"), (0.23, "Top view")]:
+        fig.text(
+            0.029,
+            y,
+            label,
+            rotation=90,
+            ha="center",
+            va="center",
+            color=ink,
+            fontsize=13,
+        )
+    ax = fig.add_axes([0.685, 0.18, 0.285, 0.63])
     for j, values in enumerate(losses.T):
         ax.semilogy(
             values,
