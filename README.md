@@ -1,230 +1,116 @@
-# WorldString: Actionable World Representation
+# WorldString: Differentiable Neural Objects from Geometry to Action
 
-WorldString is a neural-based interactive digital twin for skinning, articulable, and soft objects. It takes keypoint-based state as input and produces 3D point clouds as output, and is capable of modeling the state manifold of real-world objects by learning directly from point clouds or RGB-D video streams.
+[Project page](https://ieilab.github.io/neural-object/) · [Models and validation](docs/VALIDATION.md) · [Examples](examples/)
 
-**Links:** [Paper (arXiv)](https://arxiv.org/abs/2605.18743) · [Project Page](https://worldstring-iei.github.io) · [Data Generation](https://github.com/xkq1qkx/WorldString_data_gen) · [Code](https://github.com/MaureenZOU/worldstring) (this repo)
+WorldString represents an object's geometry as a function of its keypoints. Given a pose, you can query occupancy, signed distance and surface normals, extract a mesh, or differentiate distances with respect to the pose.
 
-## Release Plan
+This repository includes **three shared reconstruction models**, **22 motion clips** and an **XHand grasp optimization** example with separate hand and object models. All five models and their example inputs ship with the Python package. Inference runs offline.
 
+![Reconstructed meshes for the 10 articulated, 7 skinned and 5 soft objects](docs/reconstruction.png)
 
-| Status | Milestone                                                                                    |
-| ------ | -------------------------------------------------------------------------------------------- |
-| ✅      | [Project page](https://worldstring-iei.github.io)                                            |
-| ✅      | [Data generation code](https://github.com/xkq1qkx/WorldString_data_gen) (sim and real world) |
-| ✅      | Checkpoints and visualize demo (XHand, Unitree Go2, Unitree H1)                              |
-| ⬜      | Open-source training data                                                                    |
-| ⬜      | Training code and model                                                                      |
+## Quick start
 
-
-## Local demo preview
-
-Local checkpoint visualization (`python demo_worldstring.py`): drag joint sliders and compare simulator ground truth (left) vs. neural prediction (right) for XHand, Go2, and H1 in one page.
-
-![Local Gradio demo — auto-looping preview](docs/checkpoint_demo.gif)
-
-<p align="center"><sub>Auto-looping preview of the unified Gradio demo. <a href="docs/checkpoint_demo.mp4">Full recording (MP4)</a></sub></p>
-
----
-
-## Installation (Local Demo)
-
-The instructions below set up a Conda environment for **checkpoint-based interactive visualization**. No training data download is required for the demo.
-
-### Supported robots
-
-
-| Robot       | Simulator | Checkpoint                         | Demo tab    |
-| ----------- | --------- | ---------------------------------- | ----------- |
-| XHand Right | PyBullet  | `ckpts/xhand_right/xhand_best.pth` | XHand Right |
-| Unitree Go2 | MuJoCo    | `ckpts/go2/go2_best.pth`           | Unitree Go2 |
-| Unitree H1  | MuJoCo    | `ckpts/h1/h1_best.pth`             | Unitree H1  |
-
-
-### 1. Prerequisites
-
-- **OS**: Linux recommended (Ubuntu 20.04+). macOS may work for CPU-only demo; Windows is not tested.
-- **GPU** (optional): NVIDIA GPU with CUDA for faster inference. CPU-only works but first render is slow.
-- **Conda**: [Miniconda](https://docs.conda.io/en/latest/miniconda.html) or Anaconda.
-- **Git**: to clone this repository.
-
-### 2. Clone the repository
+Use Python 3.10 or later. From the repository root, create a virtual environment and reconstruct a laptop on the CPU.
 
 ```bash
-git clone git@github.com:MaureenZOU/worldstring.git
-cd worldstring
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install ".[test]"
+python examples/01_articulated.py
 ```
 
-### 3. Create and activate the Conda environment
+Open `outputs/laptop.obj` in a mesh viewer. The companion file `outputs/laptop.npz` contains sampled mesh vertices (`points`), signed distances (`sdf`), occupancy probabilities (`occupancy`) and unit normals (`normals`).
 
-We recommend **Python 3.11**:
+## Reconstruct a motion sequence
+
+Each clip contains 30 ordered poses. The scripts reconstruct each pose independently, so mesh topology can change between frames.
+
+| Model | Clips | Example IDs |
+| --- | ---: | --- |
+| Articulated | 10 | `laptop`, `pliers`, `cabinet`, `book`, `microwave`, `treasurebox`, `globe`, `rubikscube`, `partnet_dishwasher_11622`, `partnet_faucet_1370` |
+| Skinned · SMAL | 5 | `felidae`, `canidae`, `equidae`, `bovidae`, `hippopotamidae` |
+| Skinned · SMPL | 2 | `human_female`, `human_male` |
+| Soft | 5 | `051-cube`, `001-rope`, `008-pink-cloth`, `056-makeup-sponge`, `125-rabbit` |
 
 ```bash
-conda create -n worldstring python=3.11 -y
-conda activate worldstring
+python examples/01_articulated.py --list
+python examples/01_articulated.py --example laptop --frame 15
+python examples/02_skinned.py --example equidae --sequence
+python examples/03_soft.py --example 125-rabbit --sequence
 ```
 
-### 4. Install PyTorch
+By default, each script exports frame 0. Use `--frame` or `--sequence` to write numbered files such as `outputs/laptop/015.obj` and `outputs/laptop/015.npz`. Use `--out` to change the output directory.
 
-**With NVIDIA GPU (CUDA 12.x, recommended):**
+Mesh extraction uses the 0.5 occupancy surface on a 48³ grid by default. Increase `--resolution` for thin parts. To extract the zero level set of the signed distance field (SDF), use `--surface sdf`. The reconstruction and grasp scripts accept `--device cuda` with a CUDA-enabled PyTorch installation.
+
+To export all 660 frames at preview resolution, run
 
 ```bash
-pip install torch --index-url https://download.pytorch.org/whl/cu130
+for script in examples/0[123]_*.py; do
+    python "$script" --example all --sequence --resolution 32 --out outputs/preview
+done
 ```
 
-Verify:
+## Query a field in Python
+
+Encode a pose once and reuse its state for multiple queries. Encode the pose again whenever the keypoints or shape change.
+
+```python
+import torch
+import worldstring as ws
+
+model = ws.load_model("articulated")
+sample = ws.load_example("laptop", frame=15)
+state = model.encode(**sample)
+xyz = torch.tensor([[0., 0., 0.], [0.1, 0.2, 0.1]])
+pred = model.query(state, xyz, normals=True)
+print(pred.sdf, pred.occupancy, pred.normals)
+mesh = model.extract_mesh(state, resolution=48, surface="sdf")
+mesh.export("laptop.obj")
+```
+
+Keypoints and query points use the same normalized XYZ frame. The mesh grid spans `[-0.5, 0.5]³`. Signed distances are negative inside the surface. To convert a distance to meters, multiply it by the physical side length of the normalized cube in meters.
+
+| Model ID | Inputs to `encode` |
+| --- | --- |
+| `articulated` | Ordered keypoints and an `object_id` from 100 known objects |
+| `skinned` | 41 keypoints and 41 SMAL coefficients, or 30 keypoints and 10 SMPL coefficients. Pass the coefficients as `betas`. |
+| `soft` | Ordered keypoints and an `object_id` from 30 known objects |
+| `xhand` | 18 hand keypoints |
+| `duck` | One object keypoint |
+
+For articulated and soft objects, `model.objects[i]` gives the object ID and `model.mask[i].sum()` gives its keypoint count. Keypoint order must match the object's descriptor rows. Use `ws.list_examples("soft")` to list the bundled clips and `ws.load_sequence("125-rabbit")` to get a tuple of per-frame inputs.
+
+With `N` query points, `pred.sdf` and `pred.occupancy` each have shape `[N]`. The positive class represents occupancy for shared models and a narrow surface band for XHand and the duck. For those two models, use the SDF sign to distinguish inside from outside.
+
+Keep autograd enabled when requesting normals. The following example computes both a surface normal and the sensitivity of a fixed query point's distance to each laptop keypoint.
 
 ```bash
-python -c "import torch; print(torch.__version__, 'cuda:', torch.cuda.is_available())"
+python examples/04_differentiable_query.py
 ```
 
-### 5. Install demo dependencies
+## Optimize an XHand grasp
 
 ```bash
-pip install \
-  gradio \
-  numpy \
-  scipy \
-  pyyaml \
-  plotly \
-  open3d \
-  pybullet \
-  mujoco \
-  trimesh
+python examples/05_grasp_optimization.py
 ```
 
-Versions tested locally:
+![Initial and optimized XHand poses with the loss curves for four starting poses](docs/grasp.png)
 
+The solver optimizes four hand poses for 360 Adam steps while keeping both neural fields frozen. It evaluates hand samples in the duck field and duck samples in the hand field. Gradients flow through forward kinematics to the hand joints and wrist pose. The objective combines contact, penetration, table clearance, finger placement and a pose prior. The solver selects the pose with the lowest final loss.
 
-| Package  | Version |
-| -------- | ------- |
-| Python   | 3.11    |
-| torch    | 2.12    |
-| gradio   | 6.16    |
-| mujoco   | 3.9     |
-| pybullet | 3.2     |
-| open3d   | 0.19    |
-| plotly   | 6.8     |
-| trimesh  | 4.12    |
+| File in `outputs/grasp/` | Contents |
+| --- | --- |
+| `trajectory.npz` | `poses[361, 4, 18]` and `losses[361, 4]` including the initial state, plus the zero-based index `selected` |
+| `summary.json` | Joint order, selected pose, initial and final losses, and contact diagnostics |
+| `grasp.png` | Initial and final poses of the selected hand and all four loss curves |
 
+Each pose contains 12 joint angles in radians, wrist translation in meters and a rotation vector in radians. The wrist rotation is `exp(v) @ home`. Trajectory entries are optimization steps. The example evaluates geometry only. It does not simulate lifting or produce robot control commands.
 
-> **Note:** `flash_attn` is optional. If it is not installed, the model automatically falls back to PyTorch scaled dot-product attention.
-
-### 6. Prepare checkpoints and demo assets
-
-Ensure the following layout exists under `ckpts/`:
-
-```
-ckpts/
-├── xhand_right/
-│   ├── xhand_best.pth
-│   ├── config.yaml
-│   └── demo/current_pose/          # created at runtime; pose_current.da written here
-├── go2/
-│   ├── go2_best.pth
-│   ├── config.yaml
-│   └── demo/current_pose/
-│       ├── go2_init_state.da       # reference init frame for keypoint binding
-│       ├── init_world_min_max.json # normalization bounds for keypoints / inference
-│       └── pose_joint_state_init.json
-└── h1/
-    ├── h1_best.pth
-    ├── config.yaml
-    └── demo/current_pose/
-        ├── h1_init_state.da
-        ├── init_world_min_max.json
-        └── pose_joint_state_init.json
-```
-
-Robot meshes / URDFs are already under `assets/`:
-
-```
-assets/
-├── xhand_right/urdf/xhand_right.urdf
-├── go2/go2.xml
-└── unitree_h1/h1.xml
-```
-
-If checkpoint files are distributed separately (e.g. Google Drive / Hugging Face), download them into the paths above before launching the demo.
-
-### 7. Run the unified demo (all three robots, one page)
-
-From the repository root:
+## Tests
 
 ```bash
-conda activate worldstring
-python demo_worldstring.py
+python -m pytest -q
 ```
 
-Open in your browser:
-
-```
-http://127.0.0.1:6040
-```
-
-Use the tabs **XHand Right**, **Unitree Go2**, and **Unitree H1** to switch robots. Each tab has joint sliders on the left and two point-cloud views on the right:
-
-- **Left plot**: ground truth from the simulator mesh (PyBullet or MuJoCo)
-- **Right plot**: neural prediction from the loaded checkpoint
-
-Click **Submit** after moving sliders, or **Reset to Initial Pose** to restore the default configuration.
-
-> **First load:** the page runs inference for all three robots once at startup and may take 1–3 minutes depending on GPU/CPU. Subsequent updates per tab are faster.
-
-### 8. Run individual demos (optional)
-
-
-| Script                      | Robot | URL                                            |
-| --------------------------- | ----- | ---------------------------------------------- |
-| `python demo_xhand.py`      | XHand | [http://127.0.0.1:6037](http://127.0.0.1:6037) |
-| `python demo_go2_mujoco.py` | Go2   | [http://127.0.0.1:6038](http://127.0.0.1:6038) |
-| `python demo_h1_mujoco.py`  | H1    | [http://127.0.0.1:6039](http://127.0.0.1:6039) |
-
-
-### 9. Coordinate frames (visualization)
-
-
-| Robot    | GT & neural panels                                                                              |
-| -------- | ----------------------------------------------------------------------------------------------- |
-| XHand    | Y-up normalized training frame                                                                  |
-| Go2 / H1 | MuJoCo Z-up world coordinates (inference output is denormalized with `init_world_min_max.json`) |
-
-
-Model **inputs** are always **normalized keypoints** written to `pose_current.da` at runtime; only the displayed point clouds are transformed for consistent viewing.
-
----
-
-## Repository layout (overview)
-
-```
-worldstring/
-├── assets/              # Robot URDF / MJCF and meshes
-├── ckpts/               # Pretrained weights, configs, demo init data
-├── config/              # YAML config loader
-├── dataset/             # Inference-time keypoint / voxel dataset
-├── modeling/            # AWR model (PolytopeModel)
-├── robot_backends/      # PyBullet / MuJoCo robots, keypoint trackers, demo sessions
-├── demo_worldstring.py  # Unified Gradio demo (recommended)
-├── demo_xhand.py
-├── demo_go2_mujoco.py
-└── demo_h1_mujoco.py
-```
-
-Training data generation (sim + real world) lives in the separate repo [WorldString_data_gen](https://github.com/xkq1qkx/WorldString_data_gen).
-
----
-
-## Citation
-
-If you use WorldString in your research, please cite:
-
-```bibtex
-@misc{xu2026worldstringactionableworldrepresentation,
-      title={WorldString: Actionable World Representation},
-      author={Kunqi Xu and Jitao Li and Jianglong Ye and Tianshu Tang and Isabella Liu and Sifei Liu and Xueyan Zou},
-      year={2026},
-      eprint={2605.18743},
-      archivePrefix={arXiv},
-      primaryClass={cs.AI},
-      url={https://arxiv.org/abs/2605.18743},
-}
-```
+See [Models and validation](docs/VALIDATION.md) for the input conventions, numerical checks and reference grasp losses.

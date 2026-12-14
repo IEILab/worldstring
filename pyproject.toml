@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "worldstring"
+version = "0.1.0"
+description = "Keypoint-conditioned 3D reconstruction and differentiable grasp optimization"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.6", "numpy>=1.24", "scikit-image>=0.22", "matplotlib>=3.8"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://ieilab.github.io/neural-object/"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["worldstring*"]
+
+[tool.setuptools.package-data]
+worldstring = ["weights/*.pt", "assets/*.pt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
